@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MetricFlow - Auth Portal</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #0f172a; color: #fff; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .card { background-color: #1e293b; border: 1px solid #334155; color: #fff; border-radius: 12px; }
+        .form-control { background-color: #334155; border: 1px solid #475569; color: #fff; }
+        .form-control:focus { background-color: #334155; color: #fff; border-color: #6366f1; box-shadow: none; }
+        .modal-content { background-color: #1e293b; color: #fff; border: 1px solid #475569; }
+    </style>
+</head>
+<body>
+
+    <!-- Top Navbar -->
+    <nav class="navbar navbar-dark bg-dark px-4 border-bottom border-secondary">
+        <a class="navbar-brand fw-bold text-primary fs-3" href="#">⚡MetricFlow</a>
+    </nav>
+
+    <div class="container my-5">
+        <!-- Messages Display -->
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <div class="row g-4 justify-content-center mt-2">
+            
+            <!-- User Login Card -->
+            <div class="col-md-5">
+                <div class="card p-4 shadow-lg h-100 border-success">
+                    <h3 class="text-center text-success mb-3 fw-bold">User Login</h3>
+                    <form action="{% url 'user_login_check' %}" method="POST">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label">E-commerce Store / Website Name</label>
+                            <input type="text" name="website" class="form-control" placeholder="eg: Demo Store" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Password</label>
+                            <input type="password" name="password" class="form-control" placeholder="Enter Password" required>
+                        </div>
+                        <button type="submit" class="btn btn-success w-100 fw-bold py-2 mt-2">Login to Store</button>
+                    </form>
+                    
+                    <hr class="my-4 border-secondary">
+                    <div class="text-center">
+                        <p class="text-muted small mb-2">Don't have access yet?</p>
+                        <button class="btn btn-outline-info btn-sm w-100" data-bs-toggle="modal" data-bs-target="#requestModal">
+                            Request Access from Admin
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Admin Login Card -->
+            <div class="col-md-5">
+                <div class="card p-4 shadow-lg h-100 border-primary">
+                    <h3 class="text-center text-primary mb-3 fw-bold">Admin Login</h3>
+                    <form action="{% url 'admin_login_check' %}" method="POST">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label">Admin Username</label>
+                            <input type="text" name="username" class="form-control" placeholder="Enter Admin Username" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Password</label>
+                            <input type="password" name="password" class="form-control" placeholder="Enter Password" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 fw-bold py-2 mt-2">Login as Admin</button>
+                    </form>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- User Request Access Modal (Popup) -->
+    <div class="modal fade" id="requestModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title text-info fw-bold">Request Access - MetricFlow</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form action="{% url 'submit_request' %}" method="POST">
+                    {% csrf_token %}
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">E-commerce Website / Store Name</label>
+                            <input type="text" name="website" class="form-control" placeholder="eg: My Online Store" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Gmail Address</label>
+                            <input type="email" name="gmail" class="form-control" placeholder="yourname@gmail.com" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Set Account Password</label>
+                            <input type="password" name="password" class="form-control" placeholder="Create a password" required>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-secondary">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-info font-weight-bold">Submit Request</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

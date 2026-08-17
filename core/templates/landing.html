@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MetricFlow - 15 Ambient Glass Cubes</title>
+
+    <!-- Audiowide Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Space+Grotesk:wght@500;700&display=swap"
+        rel="stylesheet">
+
+    <!-- Three.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: radial-gradient(circle at center, #0a1b3d 0%, #030b1e 70%, #010614 100%);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Space Grotesk', sans-serif;
+            position: relative;
+        }
+
+        #webgl-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        .content-box {
+            position: relative;
+            z-index: 10;
+            text-align: center;
+            padding: 40px;
+            pointer-events: none;
+        }
+
+        .title-container,
+        .sub-title,
+        .btn-wrapper {
+            pointer-events: auto;
+        }
+
+        .title-container {
+            display: inline-flex;
+            margin-bottom: 10px;
+        }
+
+        .letter {
+            font-family: 'Audiowide', cursive;
+            font-size: 4.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #ffffff;
+            background: linear-gradient(180deg, #ffffff 30%, #38bdf8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: inline-block;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            cursor: pointer;
+            padding: 0 4px;
+            user-select: none;
+        }
+
+        .letter:hover {
+            transform: translateY(-25px) scale(1.25);
+            filter: drop-shadow(0 0 25px rgba(56, 189, 248, 1));
+            -webkit-text-fill-color: #ffffff;
+        }
+
+        .sub-title {
+            color: #7dd3fc;
+            font-size: 1.1rem;
+            letter-spacing: 8px;
+            text-transform: uppercase;
+            margin-bottom: 50px;
+            opacity: 0.8;
+        }
+
+        .btn-wrapper {
+            position: relative;
+            display: inline-block;
+            padding: 3px;
+            border-radius: 50px;
+            background: linear-gradient(90deg, #00f2fe, #3b82f6, #00f2fe);
+            background-size: 200%;
+            animation: moveLaser 3s linear infinite;
+        }
+
+        @keyframes moveLaser {
+            0% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        .cyber-button {
+            display: block;
+            padding: 18px 50px;
+            background: #030b1e;
+            color: #ffffff;
+            font-size: 1.1rem;
+            font-weight: 700;
+            letter-spacing: 4px;
+            border-radius: 50px;
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+
+        .cyber-button:hover {
+            background: #00f2fe;
+            color: #030b1e;
+            box-shadow: 0 0 35px rgba(0, 242, 254, 0.8);
+        }
+    </style>
+</head>
+
+<body>
+
+    <canvas id="webgl-canvas"></canvas>
+
+    <div class="content-box">
+        <div class="title-container">
+            <span class="letter">M</span>
+            <span class="letter">E</span>
+            <span class="letter">T</span>
+            <span class="letter">R</span>
+            <span class="letter">I</span>
+            <span class="letter">C</span>
+            <span class="letter">F</span>
+            <span class="letter">L</span>
+            <span class="letter">O</span>
+            <span class="letter">W</span>
+        </div>
+
+        <p class="sub-title">Real-Time Data Analytics</p>
+
+        <div class="btn-wrapper">
+            <a href="{% url 'login_page' %}" class="cyber-button">LET'S START</a>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('webgl-canvas');
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.z = 30;
+
+        const renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+
+        // Ambient Lighting
+        const ambientLight = new THREE.AmbientLight(0x1e3a8a, 1.2);
+        scene.add(ambientLight);
+
+        const pointLight1 = new THREE.PointLight(0x38bdf8, 3, 70);
+        pointLight1.position.set(15, 15, 15);
+        scene.add(pointLight1);
+
+        const pointLight2 = new THREE.PointLight(0x0284c7, 2, 70);
+        pointLight2.position.set(-15, -15, -10);
+        scene.add(pointLight2);
+
+        const cubes = [];
+        const cubeCount = 15; // 15 Glass Cubes
+        const geometry = new THREE.BoxGeometry(4.2, 4.2, 4.2);
+
+        for (let i = 0; i < cubeCount; i++) {
+            const material = new THREE.MeshPhysicalMaterial({
+                color: 0x072554,
+                emissive: 0x031533,
+                roughness: 0.2,
+                metalness: 0.1,
+                transmission: 0.6,
+                transparent: true,
+                opacity: 0.45,
+                reflectivity: 0.9
+            });
+
+            const cube = new THREE.Mesh(geometry, material);
+
+            const edges = new THREE.EdgesGeometry(geometry);
+            const line = new THREE.LineSegments(
+                edges,
+                new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.4 })
+            );
+            cube.add(line);
+
+            // Distributed across the screen canvas
+            cube.position.x = (Math.random() - 0.5) * 50;
+            cube.position.y = (Math.random() - 0.5) * 30;
+            cube.position.z = (Math.random() - 0.5) * 20;
+
+            // Slow Smooth Velocity & Rotation Rate
+            cube.userData = {
+                vx: (Math.random() - 0.5) * 0.005,
+                vy: (Math.random() - 0.5) * 0.005,
+                rx: (Math.random() - 0.5) * 0.003,
+                ry: (Math.random() - 0.5) * 0.003
+            };
+
+            scene.add(cube);
+            cubes.push(cube);
+        }
+
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2(-100, -100);
+
+        window.addEventListener('mousemove', (event) => {
+            mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+        });
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(cubes);
+
+            cubes.forEach(cube => {
+                cube.position.x += cube.userData.vx;
+                cube.position.y += cube.userData.vy;
+
+                if (Math.abs(cube.position.x) > 26) cube.userData.vx *= -1;
+                if (Math.abs(cube.position.y) > 16) cube.userData.vy *= -1;
+
+                cube.rotation.x += cube.userData.rx;
+                cube.rotation.y += cube.userData.ry;
+            });
+
+            if (intersects.length > 0) {
+                const hitCube = intersects[0].object;
+                hitCube.position.x += (mouse.x * 0.08);
+                hitCube.position.y += (mouse.y * 0.08);
+                hitCube.rotation.x += 0.008;
+                hitCube.rotation.y += 0.008;
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+
+</html>

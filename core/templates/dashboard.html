@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MetricFlow - Live Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- PDF Generator Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+
+<body class="bg-gray-900 text-white p-6">
+
+    <div class="max-w-7xl mx-auto space-y-6">
+
+        <!-- Header -->
+        <div class="flex justify-between items-center border-b border-gray-700 pb-4">
+            <h1 class="text-3xl font-bold text-indigo-400">⚡ MetricFlow Live Dashboard</h1>
+
+            <div class="flex items-center gap-3">
+                <button id="connectToggleBtn" onclick="handleStoreToggle()"
+                    class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg font-medium text-sm transition flex items-center gap-2">
+                    ⚙ Connect Store
+                </button>
+
+                <button onclick="downloadPDF()"
+                    class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-4 rounded-lg shadow-md transition duration-200 flex items-center gap-2 text-sm">
+                    📥 Export PDF Report
+                </button>
+            </div>
+        </div>
+
+        <!-- Metric Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <div class="bg-gray-800 p-6 rounded-lg border border-gray-700 shadow-md">
+                <h3 class="text-gray-400 text-sm">Total Sales</h3>
+                <p id="total-sales" class="text-3xl font-bold text-green-400 mt-2">₹0</p>
+            </div>
+            <div class="bg-gray-800 p-6 rounded-lg border border-gray-700 shadow-md">
+                <h3 class="text-gray-400 text-sm">Total Orders</h3>
+                <p id="total-orders" class="text-3xl font-bold text-blue-400 mt-2">0</p>
+            </div>
+            <div class="bg-gray-800 p-6 rounded-lg border border-gray-700 shadow-md">
+                <h3 class="text-gray-400 text-sm">Latest Order</h3>
+                <p id="latest-order" class="text-xl font-bold text-yellow-400 mt-2">None</p>
+            </div>
+            <!-- AI Prediction Card -->
+            <div class="bg-purple-900/40 p-6 rounded-lg border border-purple-500/50 shadow-md">
+                <h3 class="text-purple-300 text-sm font-semibold">🤖 AI Predicted Sales (Next Week)</h3>
+                <p id="ai-prediction" class="text-3xl font-bold text-purple-400 my-2">₹0</p>
+
+                <button onclick="fetchAIPrediction()"
+                    class="mt-2 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold py-1.5 px-3 rounded-md transition duration-200">
+                    Analyze & Predict
+                </button>
+
+                <div id="category-predictions" class="mt-4 pt-3 border-t border-purple-700/50">
+                    <!-- Category list loads here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- AI Chatbot Section Below Prediction -->
+        <div
+            style="background-color: #1F2937; border: 1px solid #374151; border-radius: 10px; padding: 20px; margin-top: 20px; font-family: sans-serif;">
+
+            <!-- Title & Status -->
+            <div
+                style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #374151; padding-bottom: 12px; margin-bottom: 15px;">
+                <h3
+                    style="color: #F3F4F6; margin: 0; font-size: 18px; font-weight: bold; display: flex; align-items: center; gap: 8px;">
+                    🤖 AI Sales & Production Advisor
+                </h3>
+                <span
+                    style="background-color: #059669; color: #D1FAE5; font-size: 12px; padding: 4px 10px; border-radius: 20px; font-weight: 600;">Active</span>
+            </div>
+
+            <!-- Message Display Box -->
+            <div id="inline-chat-messages"
+                style="height: 250px; overflow-y: auto; background-color: #111827; border: 1px solid #374151; border-radius: 8px; padding: 15px; margin-bottom: 15px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; color: #E5E7EB;">
+
+                <!-- Default Welcome Message -->
+                <div
+                    style="background-color: #374151; padding: 10px 14px; border-radius: 8px; max-width: 80%; align-self: flex-start; border-bottom-left-radius: 0;">
+                    Hello! Ask me how to improve your footwear production and sales based on the predictions above.
+                    (e.g.,
+                    <i>"How can I increase footwear sales?"</i>)
+                </div>
+
+            </div>
+
+            <!-- Input Box & Buttons -->
+            <div style="display: flex; gap: 10px;">
+                <input type="text" id="inline-chat-input" placeholder="Ask any question about predictions..."
+                    style="flex: 1; padding: 12px; border-radius: 6px; border: 1px solid #4B5563; background-color: #111827; color: white; outline: none;"
+                    onkeypress="handleInlineKeyPress(event)">
+                <button onclick="sendInlineMessage()"
+                    style="background-color: #4F46E5; color: white; border: none; padding: 12px 24px; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.2s;">
+                    Send 🚀
+                </button>
+            </div>
+
+        </div>
+
+        <!-- Form & Chart Section -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Real-Time Chart -->
+            <div class="lg:col-span-3 bg-gray-800 p-6 rounded-lg border border-gray-700">
+                <h2 class="text-xl font-semibold mb-4 text-indigo-300">Real-Time Sales Activity</h2>
+                <canvas id="salesChart" class="w-full h-64"></canvas>
+            </div>
+        </div>
+
+        <!-- Filter Section -->
+        <div
+            class="bg-gray-800 p-4 rounded-lg shadow-md mb-4 flex flex-wrap items-center justify-between gap-4 border border-gray-700">
+            <div class="flex items-center gap-2">
+                <span class="text-indigo-400 font-bold text-base flex items-center gap-2">
+                    🗓️ Filter Orders History
+                </span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3">
+                <div class="flex items-center gap-2">
+                    <label class="text-xs text-gray-400">From:</label>
+                    <input type="date" id="start-date"
+                        class="bg-gray-700 text-white text-xs rounded-lg p-2 border border-gray-600 focus:outline-none focus:border-indigo-500">
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <label class="text-xs text-gray-400">To:</label>
+                    <input type="date" id="end-date"
+                        class="bg-gray-700 text-white text-xs rounded-lg p-2 border border-gray-600 focus:outline-none focus:border-indigo-500">
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button onclick="applyDateFilter()"
+                        class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-1.5 px-3 rounded-lg text-xs transition duration-200">
+                        🔍 Filter
+                    </button>
+                    <button onclick="resetFilter()"
+                        class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-1.5 px-2.5 rounded-lg text-xs transition duration-200">
+                        🔄 Reset
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Orders Table -->
+        <div class="bg-gray-800 p-6 rounded-lg border border-gray-700">
+            <h2 class="text-xl font-semibold mb-4 text-indigo-300">📋 Recent Orders History</h2>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-gray-300">
+                    <thead class="bg-gray-700 text-gray-100 uppercase text-xs">
+                        <tr>
+                            <th class="p-3">Order ID</th>
+                            <th class="p-3">Product</th>
+                            <th class="p-3">Category</th>
+                            <th class="p-3">Amount</th>
+                            <th class="p-3">Date & Time</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ordersTableBody" class="divide-y divide-gray-700 text-sm">
+                        <!-- Dynamic orders -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- PDF Template Hide Container -->
+    <div id="pdf-report-template"
+        style="display: none; background: #ffffff; color: #000000; padding: 30px; font-family: Arial, sans-serif;">
+        <div
+            style="border-bottom: 2px solid #2563eb; padding-bottom: 10px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <h1 style="color: #1e3a8a; margin: 0; font-size: 24px;">📊 MetricFlow Analytics Report</h1>
+                <p style="color: #64748b; margin: 5px 0 0 0; font-size: 12px;">Real-Time Business Performance & AI
+                    Forecast</p>
+            </div>
+            <div style="text-align: right; font-size: 12px; color: #64748b;">
+                <p style="margin: 0;">Date: <span id="pdf-date"></span></p>
+            </div>
+        </div>
+
+        <h3 style="color: #1e293b; border-bottom: 1px solid #e2e8f0; padding-bottom: 5px;">Executive Summary</h3>
+        <table style="width: 100%; margin-bottom: 25px; border-collapse: collapse; font-size: 14px;">
+            <tr style="background: #f8fafc;">
+                <td style="padding: 10px; border: 1px solid #cbd5e1;"><strong>Total Sales:</strong> <span
+                        id="pdf-total-sales">₹0</span></td>
+                <td style="padding: 10px; border: 1px solid #cbd5e1;"><strong>Total Orders:</strong> <span
+                        id="pdf-total-orders">0</span></td>
+                <td style="padding: 10px; border: 1px solid #cbd5e1;"><strong>AI Forecast (Next 7 Days):</strong> <span
+                        id="pdf-ai-prediction">₹0</span></td>
+            </tr>
+        </table>
+
+        <h3 style="color: #1e293b; border-bottom: 1px solid #e2e8f0; padding-bottom: 5px;">Category Sales Forecast</h3>
+        <div id="pdf-category-list" style="margin-bottom: 25px; font-size: 13px;"></div>
+
+        <h3 style="color: #1e293b; border-bottom: 1px solid #e2e8f0; padding-bottom: 5px;">Recent Orders History</h3>
+        <table style="width: 100%; border-collapse: collapse; font-size: 12px; text-align: left;">
+            <thead>
+                <tr style="background: #1e293b; color: #ffffff;">
+                    <th style="padding: 8px; border: 1px solid #334155;">Order ID</th>
+                    <th style="padding: 8px; border: 1px solid #334155;">Product</th>
+                    <th style="padding: 8px; border: 1px solid #334155;">Category</th>
+                    <th style="padding: 8px; border: 1px solid #334155;">Amount</th>
+                    <th style="padding: 8px; border: 1px solid #334155;">Time</th>
+                </tr>
+            </thead>
+            <tbody id="pdf-orders-table">
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Connect Store Modal -->
+    <div id="settingsModal"
+        class="fixed inset-0 bg-black/80 hidden items-center justify-center z-50 p-4 backdrop-blur-sm">
+        <div class="bg-gray-800 border border-gray-700 rounded-2xl p-6 w-full max-w-md shadow-2xl relative">
+            <h2 class="text-xl font-bold text-white mb-1 flex items-center gap-2">
+                🔗 Connect E-Commerce Store
+            </h2>
+            <p class="text-gray-400 text-xs mb-5">
+                Enter your store credentials and verification captcha to integrate with MetricFlow.
+            </p>
+
+            <div id="modalAlert" class="hidden mb-4 text-xs p-2.5 rounded-lg font-bold"></div>
+
+            <form id="connectStoreForm" onsubmit="handleStoreConnection(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-300 mb-1">Store Name</label>
+                    <input type="text" id="inputStoreName" required placeholder="e.g. MyShopifyStore"
+                        class="w-full bg-gray-700 text-white text-sm rounded-lg p-2.5 border border-gray-600 focus:outline-none focus:border-indigo-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-gray-300 mb-1">Store API / Password</label>
+                    <input type="password" id="inputStorePassword" required placeholder="••••••••"
+                        class="w-full bg-gray-700 text-white text-sm rounded-lg p-2.5 border border-gray-600 focus:outline-none focus:border-indigo-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-gray-300 mb-1">Security Captcha</label>
+                    <div class="flex items-center gap-3">
+                        <span id="captchaCode"
+                            class="bg-indigo-900/60 text-indigo-300 font-mono font-bold tracking-widest px-3 py-2 rounded-lg border border-indigo-700/50 text-sm">
+                            MF-0000
+                        </span>
+                        <input type="text" id="inputCaptcha" required placeholder="Enter Captcha"
+                            class="flex-1 bg-gray-700 text-white text-sm rounded-lg p-2.5 border border-gray-600 focus:outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-3 mt-6">
+                    <button type="button" onclick="closeSettingsModal()"
+                        class="bg-gray-700 hover:bg-gray-600 text-gray-200 px-4 py-2 rounded-lg text-xs font-semibold transition">
+                        Cancel
+                    </button>
+                    <button type="submit"
+                        class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-xs font-semibold transition">
+                        Connect Store
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+
+    <script>
+        let totalSales = 0;
+        let totalOrders = 0;
+        let currentCaptcha = "";
+
+        // 1. Auth check
+        if (localStorage.getItem('isLoggedIn') !== 'true') {
+            window.location.href = '/';
+        }
+
+        function handleLogout() {
+            localStorage.removeItem('isLoggedIn');
+            window.location.href = '/';
+        }
+
+        // 2. Chart.js Setup
+        const ctx = document.getElementById('salesChart').getContext('2d');
+        const salesChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'Order Amount (₹)',
+                    data: [],
+                    borderColor: '#818cf8',
+                    backgroundColor: 'rgba(129, 140, 248, 0.2)',
+                    fill: true,
+                    tension: 0.3
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    x: { ticks: { color: '#9ca3af' } },
+                    y: { ticks: { color: '#9ca3af' }, beginAtZero: true }
+                }
+            }
+        });
+
+        // 3. WebSocket Connection Setup
+        const ws = new WebSocket('ws://' + window.location.host + '/ws/dashboard/');
+
+        ws.onopen = () => {
+            console.log("🟢 Connected to Django Channels WebSocket!");
+        };
+
+        ws.onmessage = (event) => {
+            const response = JSON.parse(event.data);
+            console.log("⚡ Real-time WebSocket Data Received:", response);
+            updateDashboard();
+            checkStoreConnectionStatus();
+        };
+
+        ws.onclose = () => {
+            console.log("🔴 WebSocket Disconnected!");
+        };
+
+        // 4. Update Dashboard Function
+        function updateDashboard() {
+            checkStoreConnectionStatus();
+
+            const activeStore = localStorage.getItem('ACTIVE_STORE');
+            const isConnected = activeStore ? 'true' : 'false';
+
+            fetch(`/get-dashboard-data/?store_connected=${isConnected}`)
+                .then(response => response.json())
+                .then(data => {
+                    const salesEl = document.getElementById('total-sales');
+                    const ordersEl = document.getElementById('total-orders');
+                    const latestEl = document.getElementById('latest-order');
+
+                    if (salesEl && data.total_sales !== undefined) {
+                        salesEl.innerText = '₹' + Number(data.total_sales).toLocaleString('en-IN');
+                    }
+                    if (ordersEl && data.total_orders !== undefined) ordersEl.innerText = data.total_orders;
+                    if (latestEl && data.latest_order !== undefined) latestEl.innerText = data.latest_order;
+
+                    if (data.orders && Array.isArray(data.orders)) {
+                        refreshGraphAndTable(data.orders);
+                    }
+                })
+                .catch(err => console.error("Error updating dashboard:", err));
+
+            fetchAIPrediction();
+        }
+
+        // 5. Check Connection Button State
+        function checkStoreConnectionStatus() {
+            const toggleBtn = document.getElementById('connectToggleBtn');
+            if (!toggleBtn) return;
+
+            const activeStore = localStorage.getItem('ACTIVE_STORE');
+
+            if (activeStore) {
+                toggleBtn.innerText = "🔌 Disconnect Store";
+                toggleBtn.className = "bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg font-medium text-sm transition flex items-center gap-2";
+            } else {
+                toggleBtn.innerText = "⚙ Connect Store";
+                toggleBtn.className = "bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg font-medium text-sm transition flex items-center gap-2";
+            }
+        }
+
+        // 6. Handle Store Toggle
+        function handleStoreToggle() {
+            const activeStore = localStorage.getItem('ACTIVE_STORE');
+
+            if (activeStore) {
+                if (confirm("Are you sure you want to disconnect the store?")) {
+                    disconnectStore();
+                }
+            } else {
+                openSettingsModal();
+            }
+        }
+
+        // 7. Disconnect Store API Call
+        function disconnectStore() {
+            fetch('http://127.0.0.1:8000/api/disconnect-store/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }
+            })
+                .then(res => res.json())
+                .then(data => {
+                    localStorage.removeItem('ACTIVE_STORE');
+                    alert("🔴 Store Disconnected Successfully!");
+                    checkStoreConnectionStatus();
+                    updateDashboard();
+                })
+                .catch(err => {
+                    console.error("Disconnect Error:", err);
+                    localStorage.removeItem('ACTIVE_STORE');
+                    checkStoreConnectionStatus();
+                    updateDashboard();
+                });
+        }
+
+        // 8. Refresh Graph & Table
+        function refreshGraphAndTable(ordersList) {
+            salesChart.data.labels = [];
+            salesChart.data.datasets[0].data = [];
+
+            const tableBody = document.getElementById('ordersTableBody');
+            if (tableBody) tableBody.innerHTML = '';
+
+            ordersList.forEach(order => {
+                // ഡാറ്റ ഉണ്ടെങ്കിൽ തീയതിയും സമയവും എടുക്കുന്നു
+                const fullDateTime = order.created_at ? order.created_at : "N/A";
+
+                // 🟢 ഗ്രാഫിൽ സമയം മാത്രം കാണിക്കാൻ (സ്ഥലം ലാഭിക്കാൻ)
+                const timeOnly = order.created_at ? order.created_at.split(' ')[1] : '';
+
+                salesChart.data.labels.push(timeOnly);
+                salesChart.data.datasets[0].data.push(order.amount);
+
+                if (tableBody) {
+                    const row = `
+                    <tr class="hover:bg-gray-750 border-b border-gray-700" data-created="${order.created_at}">
+                        <td class="p-3 font-semibold text-indigo-400">${order.order_id}</td>
+                        <td class="p-3">${order.product_name}</td>
+                        <td class="p-3"><span class="bg-gray-700 text-xs px-2 py-1 rounded">${order.category}</span></td>
+                        <td class="p-3 text-green-400 font-medium">₹${order.amount}</td>
+                        <!-- 🟢 ടേബിളിൽ തീയതിയും സമയവും ഒന്നിച്ച് കാണിക്കുന്നു -->
+                        <td class="p-3 text-gray-400 text-xs">${fullDateTime}</td>
+                    </tr>
+                    `;
+                    tableBody.insertAdjacentHTML('beforeend', row);
+                }
+            });
+
+            salesChart.update();
+        }
+
+        // 9. AI Prediction Fetch
+        function fetchAIPrediction() {
+            const activeStore = localStorage.getItem('ACTIVE_STORE');
+            const isConnected = activeStore ? 'true' : 'false';
+
+            fetch(`/api/predict/?store_connected=${isConnected}`)
+                .then(res => res.json())
+                .then(data => {
+                    let totalPred = data.total_next_week_prediction || 0;
+                    const aiPredEl = document.getElementById('ai-prediction');
+                    if (aiPredEl) {
+                        aiPredEl.innerText = '₹' + Number(totalPred).toLocaleString('en-IN');
+                    }
+
+                    let categoryHtml = "";
+                    if (data.categories) {
+                        for (const [cat, amt] of Object.entries(data.categories)) {
+                            categoryHtml += `
+                    <div class="flex justify-between items-center text-xs py-1 border-b border-purple-800/40">
+                        <span class="text-gray-200 font-medium">${cat}</span>
+                        <span class="text-purple-300 font-bold">₹${Number(amt).toLocaleString('en-IN')}</span>
+                    </div>
+                `;
+                        }
+                    }
+
+                    const catContainer = document.getElementById('category-predictions');
+                    if (catContainer) {
+                        catContainer.innerHTML = categoryHtml;
+                    }
+                })
+                .catch(err => console.error("AI Fetch Error:", err));
+        }
+
+        // 10. Download PDF Report
+        function downloadPDF() {
+            const pdfDate = document.getElementById('pdf-date');
+            const pdfSales = document.getElementById('pdf-total-sales');
+            const pdfOrders = document.getElementById('pdf-total-orders');
+            const pdfAi = document.getElementById('pdf-ai-prediction');
+
+            if (pdfDate) pdfDate.innerText = new Date().toLocaleDateString('en-IN');
+            if (pdfSales) pdfSales.innerText = document.getElementById('total-sales').innerText;
+            if (pdfOrders) pdfOrders.innerText = document.getElementById('total-orders').innerText;
+            if (pdfAi) pdfAi.innerText = document.getElementById('ai-prediction').innerText;
+
+            const catList = document.getElementById('category-predictions');
+            const pdfCatList = document.getElementById('pdf-category-list');
+            if (catList && pdfCatList) {
+                pdfCatList.innerHTML = catList.innerHTML;
+                document.querySelectorAll('#pdf-category-list span').forEach(el => {
+                    el.style.color = '#000000';
+                });
+            }
+
+            const pdfOrdersTable = document.getElementById('pdf-orders-table');
+            const mainTableBody = document.getElementById('ordersTableBody');
+
+            if (mainTableBody && pdfOrdersTable) {
+                pdfOrdersTable.innerHTML = '';
+                const rows = Array.from(mainTableBody.querySelectorAll('tr')).slice(0, 5);
+
+                rows.forEach(row => {
+                    const newRow = row.cloneNode(true);
+                    newRow.querySelectorAll('td').forEach(td => {
+                        td.style.color = '#000000';
+                        td.style.backgroundColor = '#ffffff';
+                        td.style.padding = '8px';
+                        td.style.border = '1px solid #cbd5e1';
+                    });
+                    pdfOrdersTable.appendChild(newRow);
+                });
+            }
+
+            const element = document.getElementById('pdf-report-template');
+            if (element) {
+                element.style.display = 'block';
+
+                const opt = {
+                    margin: 0.5,
+                    filename: 'MetricFlow_Analytics_Report.pdf',
+                    image: { type: 'jpeg', quality: 0.98 },
+                    html2canvas: { scale: 2 },
+                    jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
+                };
+
+                html2pdf().set(opt).from(element).save().then(() => {
+                    element.style.display = 'none';
+                });
+            }
+        }
+
+        // 11. Date Filtering (Fixed & Working)
+        function applyDateFilter() {
+            const startDateVal = document.getElementById('start-date').value;
+            const endDateVal = document.getElementById('end-date').value;
+
+            if (!startDateVal || !endDateVal) {
+                alert('Please select both Start Date and End Date!');
+                return;
+            }
+
+            const activeStore = localStorage.getItem('ACTIVE_STORE');
+            const storeConnected = activeStore ? 'true' : 'false';
+
+            // Django Backend API Call
+            fetch(`/get-dashboard-data/?start_date=${startDateVal}&end_date=${endDateVal}&store_connected=${storeConnected}`)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    // Total Sales, Total Orders എന്നിവ അപ്‌ഡേറ്റ് ചെയ്യുന്നു
+                    const salesEl = document.getElementById('total-sales');
+                    const ordersEl = document.getElementById('total-orders');
+
+                    if (salesEl && data.total_sales !== undefined) {
+                        salesEl.innerText = '₹' + Number(data.total_sales).toLocaleString('en-IN');
+                    }
+                    if (ordersEl && data.total_orders !== undefined) {
+                        ordersEl.innerText = data.total_orders;
+                    }
+
+                    // ഗ്രാഫും ടേബിളും ഫിൽട്ടർ ചെയ്ത ഡാറ്റ വച്ച് അപ്‌ഡേറ്റ് ചെയ്യുന്നു
+                    if (data.orders && Array.isArray(data.orders)) {
+                        refreshGraphAndTable(data.orders);
+                    }
+                })
+                .catch(error => {
+                    console.error('Date Filter Fetch Error:', error);
+                });
+        }
+
+        // 11.1 Reset Filter Function (തീയതി മാറ്റി പഴയ ഫുൾ ഡാറ്റ ലോഡ് ചെയ്യും)
+        function resetFilter() {
+            // 1. ഇൻപുട്ട് ബോക്സുകൾ ക്ലിയർ ചെയ്യുന്നു
+            const startDateInput = document.getElementById('start-date');
+            const endDateInput = document.getElementById('end-date');
+
+            if (startDateInput) startDateInput.value = '';
+            if (endDateInput) endDateInput.value = '';
+
+            // 2. പഴയ ഫുൾ ഡാഷ്‌ബോർഡ് ഡാറ്റ തിരികെ ലോഡ് ചെയ്യുന്നു
+            if (typeof updateDashboard === 'function') {
+                updateDashboard();
+            }
+        }
+        // 12. Captcha & Modal Functions
+        function generateCaptcha() {
+            const randomNum = Math.floor(1000 + Math.random() * 9000);
+            currentCaptcha = "MF-" + randomNum;
+            const captchaElem = document.getElementById("captchaCode");
+            if (captchaElem) {
+                captchaElem.innerText = currentCaptcha;
+            }
+        }
+
+        function openSettingsModal() {
+            generateCaptcha();
+            const alertBox = document.getElementById('modalAlert');
+            if (alertBox) alertBox.classList.add('hidden');
+
+            const modal = document.getElementById('settingsModal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+        }
+
+        function closeSettingsModal() {
+            const modal = document.getElementById('settingsModal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        function handleStoreConnection(event) {
+            event.preventDefault();
+
+            const storeName = document.getElementById("inputStoreName").value;
+            const storePassword = document.getElementById("inputStorePassword").value;
+            const enteredCaptcha = document.getElementById("inputCaptcha").value.trim();
+            const alertBox = document.getElementById("modalAlert");
+
+            if (enteredCaptcha !== currentCaptcha) {
+                alertBox.className = "text-xs p-2.5 rounded-lg font-bold bg-red-900/50 text-red-300 border border-red-700";
+                alertBox.innerText = "❌ Invalid Captcha! Please try again.";
+                alertBox.classList.remove('hidden');
+                generateCaptcha();
+                return;
+            }
+
+            fetch('http://127.0.0.1:8000/api/connect-store/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    store_name: storeName,
+                    password: storePassword
+                })
+            })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.status === "success") {
+                        alertBox.className = "text-xs p-2.5 rounded-lg font-bold bg-green-900/50 text-green-300 border border-green-700";
+                        alertBox.innerText = `🟢 ${data.message}`;
+                        alertBox.classList.remove('hidden');
+
+                        localStorage.setItem('ACTIVE_STORE', storeName);
+
+                        setTimeout(() => {
+                            closeSettingsModal();
+                            alert(`🚀 Integration Complete!\n\nStore: ${storeName}\nStatus: Live Data Stream Active`);
+                            checkStoreConnectionStatus();
+                            updateDashboard();
+                            fetchAIPrediction();
+                        }, 1200);
+                    } else {
+                        alertBox.className = "text-xs p-2.5 rounded-lg font-bold bg-red-900/50 text-red-300 border border-red-700";
+                        alertBox.innerText = "❌ Connection failed!";
+                        alertBox.classList.remove('hidden');
+                    }
+                })
+                .catch(err => {
+                    console.error("API Error:", err);
+                    alertBox.className = "text-xs p-2.5 rounded-lg font-bold bg-red-900/50 text-red-300 border border-red-700";
+                    alertBox.innerText = "❌ Server Connection Error!";
+                    alertBox.classList.remove('hidden');
+                });
+        }
+
+        // Initialize dashboard on load
+        updateDashboard();
+
+        // Safety fallback polling (every 5 seconds)
+        //  setInterval(updateDashboard, 5000);
+
+        function handleInlineKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendInlineMessage();
+            }
+        }
+
+        async function sendInlineMessage() {
+            const inputElem = document.getElementById('inline-chat-input');
+            const message = inputElem.value.trim();
+            if (!message) return;
+
+            const messagesContainer = document.getElementById('inline-chat-messages');
+
+            // Add User Message
+            messagesContainer.innerHTML += `
+            <div style="background-color: #4F46E5; color: white; padding: 10px 14px; border-radius: 8px; max-width: 80%; align-self: flex-end; border-bottom-right-radius: 0;">
+                ${message}
+            </div>
+        `;
+            inputElem.value = '';
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+            // Waiting Status
+            const loadingId = 'loading-' + Date.now();
+            messagesContainer.innerHTML += `
+            <div id="${loadingId}" style="background-color: #374151; padding: 10px 14px; border-radius: 8px; max-width: 80%; align-self: flex-start;">
+                Thinking... 🤔
+            </div>
+        `;
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+            try {
+                // Send request to backend
+                const response = await fetch('/api/chat-advisor/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ question: message })
+                });
+                const data = await response.json();
+
+                // Remove loading and show reply
+                document.getElementById(loadingId).remove();
+                messagesContainer.innerHTML += `
+                <div style="background-color: #374151; padding: 10px 14px; border-radius: 8px; max-width: 80%; align-self: flex-start; border-bottom-left-radius: 0;">
+                    ${data.reply}
+                </div>
+            `;
+            } catch (err) {
+                document.getElementById(loadingId).remove();
+                messagesContainer.innerHTML += `
+                <div style="background-color: #7F1D1D; color: white; padding: 10px 14px; border-radius: 8px; max-width: 80%; align-self: flex-start;">
+                    Sorry, failed to get response. Please check if your backend server is running.
+                </div>
+            `;
+            }
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+        function logoutUser() {
+            // 1. ചാറ്റ് മെസ്സേജുകൾ പഴയപോലെ ആദ്യത്തെ അവസ്ഥയിലേക്ക് ആക്കുന്നു
+            const messagesContainer = document.getElementById('inline-chat-messages');
+            if (messagesContainer) {
+                messagesContainer.innerHTML = `
+            <div style="background-color: #374151; padding: 10px 14px; border-radius: 8px; max-width: 80%; align-self: flex-start;">
+                Hello! Ask me how to improve your sales based on the predictions.
+            </div>
+        `;
+            }
+
+            // 2. ഇൻപുട്ട് ബോക്സ് ക്ലിയർ ചെയ്യുന്നു
+            const inputElem = document.getElementById('inline-chat-input');
+            if (inputElem) {
+                inputElem.value = '';
+            }
+
+            // 3. നിങ്ങളുടെ ലോഗ്ഔട്ട് / ഡിസ്കണക്ട് ലോജിക് ഇവിടെ തുടരാം
+            // window.location.href = "/logout/";
+        }
+    </script>
+</body>
+
+</html>
